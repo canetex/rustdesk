@@ -360,50 +360,11 @@ jobs:
         popd
         mkdir -p ./SignOutput
         mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.exe
-    - name: Add MSBuild to PATH
-      uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f4d8f9bf5ed4ce
-      with:
-        msbuild-architecture: ${{ matrix.job.arch == 'aarch64' && 'arm64' || 'x86' }}
-    - name: Build msi
-      if: env.UPLOAD_ARTIFACT == 'true'
-      run: |
-        pushd ./res/msi
-        python preprocess.py --arp -d ../../rustdesk
-        nuget restore msi.sln
-        $msiPlatform = if ('${{ matrix.job.arch }}' -eq 'aarch64') { 'ARM64' } else { 'x64' }
-        msbuild msi.sln -p:Configuration=Release -p:Platform=$msiPlatform /p:TargetVersion=Windows10
-        $msi = Get-ChildItem ./Package/bin/*/Release/en-us/Package.msi | Select-Object -First 1
-        mv $msi.FullName ../../SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.msi
-        sha256sum ../../SignOutput/rustdesk-*.msi
-    - name: Build pre-built MSI template
-      if: env.UPLOAD_ARTIFACT == 'true'
-      run: |
-        git checkout -- res/msi
-        cp -r ./rustdesk ./rustdesk-msi-template
-        mv ./rustdesk-msi-template/rustdesk.exe ./rustdesk-msi-template/RDAPPNAM.exe
-        Set-Content -Path ./rustdesk-msi-template/custom.txt -Value 'placeholder' -NoNewline
-        $assets = './rustdesk-msi-template/data/flutter_assets/assets'
-        New-Item -ItemType Directory -Force -Path $assets | Out-Null
-        foreach ($a in 'icon.ico','icon.png','logo.png','logo_light.png','logo_dark.png') {
-          Set-Content -Path "$assets/$a" -Value 'placeholder' -NoNewline
-        }
-        pushd ./res/msi
-        python preprocess.py --arp --template --revision-version 0 -d ../../rustdesk-msi-template --app-name RDAPPNAM
-        $msiPlatform = if ('${{ matrix.job.arch }}' -eq 'aarch64') { 'ARM64' } else { 'x64' }
-        msbuild msi.sln -t:clean -p:Configuration=Release -p:Platform=$msiPlatform
-        msbuild msi.sln -p:Configuration=Release -p:Platform=$msiPlatform /p:TargetVersion=Windows10
-        $msi = Get-ChildItem ./Package/bin/*/Release/en-us/Package.msi | Select-Object -First 1
-        popd
-        mkdir ./msi-template
-        mv $msi.FullName ./msi-template/rustdesk-template-${{ matrix.job.arch }}.msi
-        git checkout -- res/msi
-        rm -r -fo ./rustdesk-msi-template
-    - name: Upload unsigned msi template
-      if: env.UPLOAD_ARTIFACT == 'true'
+    - name: Upload self-extracted exe
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
       with:
-        name: rustdesk-unsigned-msi-template-${{ matrix.job.arch }}
-        path: ./msi-template
+        name: rustdesk-janela-windows-${{ matrix.job.arch }}.exe
+        path: ./SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.exe
     - name: Sign rustdesk self-extracted file
       if: env.UPLOAD_ARTIFACT == 'true' && env.SIGN_BASE_URL != '-2'
       shell: bash
