@@ -1408,6 +1408,17 @@ class RustdeskImpl {
     return Future.value();
   }
 
+  // Window selection is not implemented by the web client.
+  Future<void> sessionRequestWindowList(
+      {required UuidValue sessionId, dynamic hint}) {
+    return Future.value();
+  }
+
+  Future<void> sessionSelectWindow(
+      {required UuidValue sessionId, required String window, dynamic hint}) {
+    return Future.value();
+  }
+
   Future<void> sessionToggleVirtualDisplay(
       {required UuidValue sessionId,
       required int index,

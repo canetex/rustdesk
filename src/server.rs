@@ -79,6 +79,8 @@ pub mod portable_service;
 mod service;
 mod video_qos;
 pub mod video_service;
+#[cfg(windows)]
+mod window_capture;
 
 #[cfg(all(target_os = "windows", feature = "flutter"))]
 pub mod printer_service;

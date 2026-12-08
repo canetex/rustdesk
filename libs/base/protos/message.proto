@@ -104,6 +104,7 @@ message Features {
   bool privacy_mode = 1;
   bool terminal = 2;
   bool port_forward_mux = 3;
+  bool window_capture = 4;
 }
 
 message CodecAbility {
@@ -872,7 +873,23 @@ message Misc {
     // is rebuilt, and held again, the next time it is shown, before any connection names it
     // by id again, so the shape just selected is always there to give.
     uint64 request_cursor_data = 39;
+    bool request_window_list = 40;
+    WindowList window_list = 41;
+    // 0 returns to capturing the whole display.
+    uint64 select_window = 42;
   }
+}
+
+message WindowInfo {
+  uint64 id = 1;
+  string title = 2;
+  string process_name = 3;
+  bool minimized = 4;
+}
+
+message WindowList {
+  repeated WindowInfo windows = 1;
+  uint64 selected = 2;
 }
 
 message VoiceCallRequest {

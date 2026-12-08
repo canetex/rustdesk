@@ -631,6 +631,8 @@ fn run(vs: VideoService) -> ResultType<()> {
     let sp = vs.sp;
     let mut c = get_capturer(vs.source, display_idx, last_portable_service_running)?;
     #[cfg(windows)]
+    let mut c = super::window_capture::try_crop(&sp, vs.source, display_idx, c);
+    #[cfg(windows)]
     // ACCESS_LOST marks the next successful capturer creation as a recovery. This timestamp is
     // consumed once and temporarily holds off the normal WouldBlock-to-GDI fallback, giving the
     // replacement DXGI capturer time to produce its first frame. Normal startup is unaffected.
@@ -1388,6 +1390,10 @@ fn try_broadcast_display_changed(
     if refresh {
         // Get display information immediately.
         crate::display_service::check_displays_changed().ok();
+    }
+    #[cfg(windows)]
+    if let Some(res) = super::window_capture::check_changed(display_idx) {
+        return res;
     }
     if let Some(display) = check_display_changed(
         cap.ndisplay,

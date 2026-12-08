@@ -7,6 +7,7 @@ import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/common/shared_state.dart';
 import 'package:flutter_hbb/common/widgets/dialog.dart';
 import 'package:flutter_hbb/common/widgets/login.dart';
+import 'package:flutter_hbb/common/widgets/window_select_dialog.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/desktop/widgets/remote_toolbar.dart';
 import 'package:flutter_hbb/models/model.dart';
@@ -474,6 +475,14 @@ List<TTextMenu> toolbarControls(BuildContext context, String id, FFI ffi) {
           onPressed: () =>
               showRequestElevationDialog(sessionId, ffi.dialogManager)),
     );
+  }
+  // single window streaming
+  if (isDefaultConn &&
+      pi.features.windowCapture &&
+      perms['keyboard'] != false) {
+    v.add(TTextMenu(
+        child: Text(translate('Select window')),
+        onPressed: () => showWindowSelectDialog(ffi)));
   }
   // osPassword
   if (isDefaultConn &&

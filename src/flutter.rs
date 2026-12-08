@@ -707,6 +707,27 @@ impl InvokeUiSession for FlutterHandler {
         self.push_event::<&str>("update_privacy_mode", &[], &[]);
     }
 
+    fn window_list(&self, list: &WindowList) {
+        let windows = list
+            .windows
+            .iter()
+            .map(|w| {
+                json!({
+                    "id": w.id.to_string(),
+                    "title": w.title,
+                    "process_name": w.process_name,
+                    "minimized": w.minimized,
+                })
+            })
+            .collect::<Vec<_>>();
+        let windows = serde_json::to_string(&windows).unwrap_or_default();
+        self.push_event(
+            "window_list",
+            &[("windows", &windows), ("selected", &list.selected.to_string())],
+            &[],
+        );
+    }
+
     fn set_permission(&self, name: &str, value: bool) {
         self.push_event("permission", &[(name, &value.to_string())], &[]);
     }
@@ -902,6 +923,7 @@ impl InvokeUiSession for FlutterHandler {
         let mut features: HashMap<&str, bool> = Default::default();
         for ref f in pi.features.iter() {
             features.insert("privacy_mode", f.privacy_mode);
+            features.insert("window_capture", f.window_capture);
         }
         // compatible with 1.1.9
         if get_version_number(&pi.version) < get_version_number("1.2.0") {

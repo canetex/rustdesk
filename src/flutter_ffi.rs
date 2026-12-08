@@ -395,6 +395,19 @@ pub fn session_toggle_privacy_mode(session_id: SessionID, impl_key: String, on: 
     }
 }
 
+pub fn session_request_window_list(session_id: SessionID) {
+    if let Some(session) = sessions::get_session_by_session_id(&session_id) {
+        session.request_window_list();
+    }
+}
+
+// The id is a string so it survives JS numbers on the web build.
+pub fn session_select_window(session_id: SessionID, window: String) {
+    if let Some(session) = sessions::get_session_by_session_id(&session_id) {
+        session.select_window(window.parse().unwrap_or(0));
+    }
+}
+
 pub fn session_get_flutter_option(session_id: SessionID, k: String) -> Option<String> {
     if let Some(session) = sessions::get_session_by_session_id(&session_id) {
         Some(session.get_flutter_option(k))

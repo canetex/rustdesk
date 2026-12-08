@@ -130,6 +130,8 @@ class FfiModel with ChangeNotifier {
   late final SessionID sessionId;
 
   RxBool waitForImageDialogShow = true.obs;
+  final RxList<Map<String, dynamic>> remoteWindows = <Map<String, dynamic>>[].obs;
+  final RxString selectedRemoteWindow = '0'.obs;
   Timer? waitForImageTimer;
   RxBool waitForFirstImage = true.obs;
   bool isRefreshing = false;
@@ -352,6 +354,8 @@ class FfiModel with ChangeNotifier {
       } else if (name == 'switch_display') {
         // switch display is kept for backward compatibility
         handleSwitchDisplay(evt, sessionId, peerId);
+      } else if (name == 'window_list') {
+        handleWindowList(evt);
       } else if (name == 'cursor_id') {
         updateLastCursorId(evt);
         handleCursorId(evt);
@@ -812,6 +816,18 @@ class FfiModel with ChangeNotifier {
         inputModel.updatePointerLockCenter();
       }
     }
+  }
+
+  void handleWindowList(Map<String, dynamic> evt) {
+    try {
+      final list = json.decode(evt['windows']) as List<dynamic>;
+      remoteWindows.value =
+          list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    } catch (e) {
+      debugPrint('Failed to parse window list: $e');
+      remoteWindows.clear();
+    }
+    selectedRemoteWindow.value = evt['selected']?.toString() ?? '0';
   }
 
   handleSwitchDisplay(
@@ -1464,6 +1480,7 @@ class FfiModel with ChangeNotifier {
       }
       Map<String, dynamic> features = json.decode(evt['features']);
       _pi.features.privacyMode = features['privacy_mode'] == true;
+      _pi.features.windowCapture = features['window_capture'] == true;
       if (!isCache) {
         handleResolutions(peerId, evt["resolutions"]);
       }
@@ -4520,6 +4537,7 @@ class Resolution {
 
 class Features {
   bool privacyMode = false;
+  bool windowCapture = false;
 }
 
 const kInvalidDisplayIndex = -1;

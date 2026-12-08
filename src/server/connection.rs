@@ -2200,6 +2200,7 @@ impl Connection<'_> {
             privacy_mode: privacy_mode::is_privacy_mode_supported(),
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
             terminal,
+            window_capture: cfg!(windows),
             ..Default::default()
         })
         .into();
@@ -3355,6 +3356,11 @@ impl Connection<'_> {
                     }
                     #[cfg(not(any(target_os = "android", target_os = "ios")))]
                     if self.peer_keyboard_enabled() {
+                        #[cfg(windows)]
+                        if !super::window_capture::filter_mouse(&mut me) {
+                            self.update_auto_disconnect_timer();
+                            return true;
+                        }
                         if is_left_up(&me) {
                             CLICK_TIME.store(get_time(), Ordering::SeqCst);
                         } else {
@@ -3494,6 +3500,10 @@ impl Connection<'_> {
                         return true;
                     }
                     if self.peer_keyboard_enabled() {
+                        #[cfg(windows)]
+                        if !super::window_capture::filter_key(&me) {
+                            return true;
+                        }
                         // https://github.com/rustdesk/rustdesk/issues/8633
                         MOUSE_MOVE_TIME.store(get_time(), Ordering::SeqCst);
 
@@ -4224,6 +4234,28 @@ impl Connection<'_> {
                             self.video_source(),
                         ) {
                             self.send(msg_out).await;
+                        }
+                    }
+                    #[cfg(windows)]
+                    Some(misc::Union::RequestWindowList(_)) => {
+                        if self.is_remote() && self.peer_keyboard_enabled() {
+                            if let Ok(msg) =
+                                tokio::task::spawn_blocking(super::window_capture::window_list_msg)
+                                    .await
+                            {
+                                self.send(msg).await;
+                            }
+                        }
+                    }
+                    #[cfg(windows)]
+                    Some(misc::Union::SelectWindow(window)) => {
+                        if self.is_remote() && self.peer_keyboard_enabled() {
+                            let conn_id = self.inner.id();
+                            tokio::task::spawn_blocking(move || {
+                                super::window_capture::select_window(conn_id, window)
+                            })
+                            .await
+                            .ok();
                         }
                     }
                     // Only to a connection the cursor service would send the shape to.
@@ -7008,6 +7040,8 @@ impl Default for PortableState {
 
 impl Drop for Connection<'_> {
     fn drop(&mut self) {
+        #[cfg(windows)]
+        super::window_capture::on_connection_closed(self.inner.id());
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
         self.release_pressed_modifiers();
 
